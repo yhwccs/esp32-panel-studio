@@ -1,0 +1,19 @@
+.preview-stage .device-frame[data-pixel-grid] {
+  width: max-content;
+  max-width: none;
+  position: relative;
+  left: var(--panel-snap-x, 0px);
+  top: var(--panel-snap-y, 0px);
+}
+
+.device-frame[data-pixel-grid] #screen {
+  width: var(--panel-width);
+  height: var(--panel-height);
+}
+
+/* Integer enlargement can repeat the OLED pixels. At smaller-than-native
+   sizes the browser needs to filter so fine lines and text survive. */
+.device-frame[data-pixel-grid="native"] #screen :is(img, canvas) {
+  image-rendering: pixelated;
+  object-fit: fill;
+}

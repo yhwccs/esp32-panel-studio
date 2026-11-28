@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>小屏工作台</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="preview-pixels.css">
+  <script defer src="preview-pixels.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icon-library" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16m0-9h11"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6m-2-2 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0m0 2-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0"/></symbol>
+    <symbol id="i-quota" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15v-3m5 3V8m5 7v-5"/></symbol>
+    <symbol id="i-weather" viewBox="0 0 24 24"><path d="M5.5 19a4.5 4.5 0 0 1-.6-9A5.5 5.5 0 0 1 15 12a3.5 3.5 0 1 1 1.5 7zM16 4V2m4 5 2-1m-9 0a4 4 0 0 1 6 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 7h18m-14 0 1 13h8l1-13M9 7V4h6v3m-5 3v7m4-7v7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.5 5M20 4v6h-6"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zm3 0v6h9V4m-8 16v-6h8v6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="4"/><path d="M8 14h2l2-5 2 7 1-4h2"/></symbol>
+  </svg>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="#layout" aria-label="小屏工作台，屏幕布局">
+      <svg class="logo" aria-hidden="true"><use href="#i-screen"/></svg>
+      <span class="brand-copy"><strong>小屏工作台</strong><small><span class="hardware-vendor">Waveshare · </span>ESP32-S3 · AMOLED 1.8″</small></span>
+    </a>
+    <nav class="tabs" aria-label="工作台页面">
+      <a href="#layout" id="tab-layout" aria-current="page"><svg class="icon"><use href="#i-layout"/></svg>屏幕布局</a>
+      <a href="#quota" id="tab-quota"><svg class="icon"><use href="#i-quota"/></svg>AI 额度配置</a>
+      <a href="#weather" id="tab-weather"><svg class="icon"><use href="#i-weather"/></svg>天气地点</a>
+      <a href="#connection" id="tab-connection"><svg class="icon"><use href="#i-link"/></svg>设备连接</a>
+    </nav>
+    <a class="service-status" href="#connection" title="查看设备传输状态">
+      <span><i id="board-dot" class="dot"></i><strong id="board-state" role="status">等待读取小屏状态</strong></span>
+      <small id="service-text">正在连接电脑服务</small>
+    </a>
+  </div></header>
+  <main>
+    <aside id="link-alert" class="link-alert" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><div><strong id="link-alert-title"></strong><p id="link-alert-detail"></p></div><a href="#connection" id="link-alert-action">查看连接</a></aside>
+    <div id="notice" role="status" hidden></div>
+    <section id="layout-view" aria-labelledby="layout-heading">
+      <div class="layout-bar">
+        <div class="page-title"><h1 id="layout-heading">屏幕布局</h1>
+          <div class="actions"><span id="dirty-text" class="dirty" aria-live="polite"></span>
+            <button type="button" class="button" id="undo" disabled>撤销更改</button>
+            <button type="button" class="button primary" id="save-layout" disabled><svg class="icon"><use href="#i-save"/></svg>保存布局</button>
+          </div>
+        </div>
+        <nav id="layout-jumps" aria-label="屏幕布局分区">
+          <button type="button" data-layout-target="layout-preview" aria-controls="layout-preview"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg>小屏画面</button>
+          <button type="button" data-layout-target="layout-editor" aria-controls="layout-editor"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg>页面编辑</button>
+          <button type="button" data-layout-target="layout-display" aria-controls="layout-display"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>显示设置</button>
+        </nav>
+      </div>
+      <div class="layout-grid">
+        <section class="preview-panel" id="layout-preview" aria-labelledby="screen-heading"><header class="panel-head"><h2 id="screen-heading" tabindex="-1">小屏画面</h2><span class="mono" id="preview-resolution">368 × 448 px</span></header>
+          <div class="preview-options"><label class="preview-angle screen-source">画面来源
+            <select id="screen-source"><option value="live">真机同步</option><option value="draft">布局预览</option></select>
+          </label><label class="preview-angle live-option" hidden>同步方式
+            <select id="mirror-mode"><option value="replica">状态副本</option><option value="full">完整镜像</option></select>
+          </label><button type="button" class="mirror-calibrate live-option" id="mirror-calibrate" title="用小屏当前的完整画面校准" hidden>校准</button><label class="preview-angle draft-option">主题
+            <select id="preview-theme" aria-label="预览主题"><option value="auto">跟随小屏</option><option value="dark">深色</option><option value="light">浅色</option></select>
+          </label><label class="preview-angle draft-option">预览方向
+            <select id="preview-angle"><option value="auto">跟随小屏</option><option value="0">竖屏 · 0°</option><option value="90">横屏 · 90°</option><option value="180">竖屏 · 180°</option><option value="270">横屏 · 270°</option></select>
+          </label></div>
+          <div class="preview-stage"><div class="device-frame"><div class="screen" id="screen" tabindex="0" aria-label="屏幕布局预览。左右滑动或使用左右方向键翻页，顶边下拉或按向下键打开设置">
+            <div id="preview-image"></div>
+            <section id="watch-drawer" aria-labelledby="watch-title" inert>
+              <div class="watch-status"><time id="watch-clock" title="电脑预览时间"></time><span id="watch-battery" title="小屏电量"></span></div>
+              <div class="watch-head"><h3 id="watch-title" tabindex="-1">设置</h3><div class="watch-choices watch-theme" data-setting="theme" role="group" aria-label="预览主题"><button type="button" class="watch-option" data-value="dark">深色</button><button type="button" class="watch-option" data-value="light">浅色</button></div></div>
+              <div id="watch-controls">
+                <div class="watch-row" data-setting="brightness">
+                  <div class="watch-row-head"><label for="watch-brightness">屏幕亮度</label><output id="watch-level" for="watch-brightness">100%</output></div>
+                  <input type="range" id="watch-brightness" min="10" max="100" step="1" value="100">
+                </div>
+                <div class="watch-row" data-setting="interval">
+                  <div class="watch-row-head"><label for="watch-interval">轮播间隔</label><output id="watch-interval-value" for="watch-interval">0 秒 · 关闭</output></div>
+                  <input type="range" id="watch-interval" min="0" max="60" step="1" value="0">
+                </div>
+              </div>
+              <footer><span id="watch-network">仅电脑预览</span><i aria-hidden="true"></i></footer>
+            </section>
+          </div></div></div>
+          <div class="preview-pages"><span id="page-cycle">当前预览页</span><div class="pager"><button type="button" id="mirror-drawer" class="drawer-trigger" hidden>打开设置</button>
+            <button type="button" id="prev-page" aria-label="预览上一页" disabled>‹</button>
+            <span class="mono" id="page-indicator">1 / 1</span>
+            <button type="button" id="next-page" aria-label="预览下一页" disabled>›</button>
+          </div></div>
+          <footer class="preview-foot"><span><i class="dot" id="preview-dot"></i><span id="preview-state">等待读数</span><span id="gesture-status" hidden></span></span><span><span id="screen-clock-label">电脑预览更新</span><time id="sample-time">—</time></span></footer>
+          <dl class="board-freshness" id="board-freshness" hidden><div><dt>小屏最近确认收帧</dt><dd id="board-last-ack">暂无记录</dd></div><div><dt>小屏最近观察到重绘</dt><dd id="board-last-paint">暂无记录</dd></div></dl>
+        </section>
+        <section class="editor-panel" id="layout-editor" aria-labelledby="editor-heading"><header class="panel-head"><h2 id="editor-heading" tabindex="-1">页面编辑</h2><button type="button" class="button small" id="add-page" disabled><svg class="icon"><use href="#i-plus"/></svg>添加页面</button></header>
+          <div class="settings-body">
+            <div class="page-tabs" id="card-pages" aria-label="选择要编辑的页面"></div>
+            <div class="page-toolbar"><h3 id="current-page-title">当前页面</h3><div id="page-actions"></div></div>
+            <div class="layout-fields" id="layout-fields"></div>
+            <div class="subhead"><h3 id="content-heading">本页卡片</h3><div class="actions"><button type="button" class="button small" id="add-card" disabled><svg class="icon"><use href="#i-plus"/></svg>指标</button><button type="button" class="button small" id="add-account" disabled><svg class="icon"><use href="#i-plus"/></svg>AI 账号</button></div></div>
+            <div id="cards" class="card-list"><p class="empty">正在读取布局…</p></div>
+            <div class="quota-tools">
+              <a href="#quota">管理 AI 额度来源 →</a>
+            </div>
+          </div>
+        </section>
+        <section class="settings-panel display-panel" id="layout-display" aria-labelledby="display-heading">
+          <header class="panel-head"><h2 id="display-heading" tabindex="-1">小屏显示设置</h2><a id="display-target" href="#connection" title="在设备连接中选择小屏">选择小屏</a></header>
+          <form id="display-form" class="settings-body">
+            <fieldset id="display-fields" disabled>
+              <div class="brightness-setting">
+                <div class="brightness-head"><label for="device-brightness">屏幕亮度</label><output for="device-brightness" id="brightness-value">—</output></div>
+                <input type="range" id="device-brightness" min="10" max="100" step="1" value="50">
+                <div class="range-ends" aria-hidden="true"><span>10%</span><span>100%</span></div>
+              </div>
+              <div id="interval-slider-field" hidden>
+                <div class="brightness-head"><label for="device-interval">自动轮播</label><output for="device-interval" id="interval-value">—</output></div>
+                <input type="range" id="device-interval" min="0" max="60" step="1" value="0">
+              </div>
+              <label class="field" id="interval-legacy-field" for="device-interval-legacy"><span>自动轮播</span>
+                <select id="device-interval-legacy">
+                  <option value="0">关闭 · 手动滑动</option>
+                  <option value="5">每 5 秒</option><option value="10">每 10 秒</option><option value="20">每 20 秒</option>
+                  <option value="30">每 30 秒</option><option value="60">每 60 秒</option>
+                </select>
+              </label>
+              <label class="field" for="device-rotation"><span>屏幕旋转</span>
+                <select id="device-rotation"><option value="0">竖屏 · 0°</option><option value="90">横屏 · 90°</option><option value="180">竖屏 · 180°</option><option value="270">横屏 · 270°</option></select>
+              </label>
+              <label class="field" for="device-theme"><span>屏幕主题</span><select id="device-theme"><option value="dark">深色</option><option value="light">浅色</option></select><small id="theme-compat" class="hint" hidden>升级小屏固件后可切换主题。</small></label>
+              <div class="mouse-settings" role="group" aria-labelledby="mouse-settings-heading">
+                <h3 id="mouse-settings-heading">模拟鼠标</h3>
+                <label class="field" for="device-mouse-speed" id="mouse-speed-field" hidden><span>鼠标指针速度</span><select id="device-mouse-speed"><option value="1">1 档 · 精细</option><option value="2">2 档</option><option value="3">3 档 · 标准</option><option value="4">4 档</option><option value="5">5 档 · 最快</option></select></label>
+                <label class="field" for="device-scroll-direction" id="scroll-direction-field" hidden><span>鼠标滚轮方向</span>
+                  <select id="device-scroll-direction" disabled>
+                    <option value="true">上滑查看下方内容（默认）</option>
+                    <option value="false">上滑查看上方内容</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+            <p class="hint" id="display-sync" role="status">等待读取小屏设置。</p>
+          </form>
+        </section>
+      </div>
+    </section>
+    <section id="weather-view" aria-labelledby="weather-heading" hidden>
+      <div class="page-title"><h1 id="weather-heading">天气地点</h1></div>
+      <div class="connect-grid">
+        <section class="settings-panel"><header class="panel-head"><h2>选择城市</h2></header><div class="settings-body weather-fields">
+          <form id="weather-search-form"><label class="field" for="weather-query"><span>城市名称</span><input type="search" id="weather-query" placeholder="如 北京、Shanghai" maxlength="80" required></label><button type="submit" class="button" id="weather-search">搜索</button></form>
+          <p class="hint" id="weather-search-status" role="status"></p><div id="weather-results" aria-label="匹配城市"></div>
+          <details class="manual-coordinates"><summary>手动填写地点与坐标</summary><form id="weather-coordinates"><label class="field"><span>地点名称</span><input required id="weather-city" maxlength="60" placeholder="如 杭州"></label><div class="coordinate-pair">
+            <label class="field"><span>纬度</span><input type="number" id="weather-latitude" min="-90" max="90" step="any" required></label><label class="field"><span>经度</span><input type="number" id="weather-longitude" min="-180" max="180" step="any" required></label></div><button type="submit" class="button small">使用此地点</button></form></details>
+        </div></section>
+        <section class="settings-panel"><header class="panel-head"><h2>当前地点</h2></header><div class="settings-body weather-fields">
+          <p id="weather-location" class="location-name">等待读取</p><p class="hint" id="weather-mode"></p>
+          <button id="locate-weather" type="button" class="button">使用当前位置</button><p class="hint" id="weather-config-status" role="status"></p>
+          <p class="weather-credit">天气数据由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 提供，地点数据来自 <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a>。</p>
+        </div></section>
+      </div>
+    </section>
+    <section id="quota-view" aria-labelledby="quota-heading" hidden>
+      <div class="page-title"><h1 id="quota-heading">AI 额度配置</h1><a href="/quota-guide" target="_blank" rel="noopener" class="text-link">完整接入指南 ↗</a></div>
+      <section class="settings-panel" aria-labelledby="sources-heading"><header class="panel-head"><h2 id="sources-heading">账号来源</h2></header>
+        <div class="provider-list">
+          <article class="provider-config" data-provider="codex"><div><h3>ChatGPT / Codex</h3><p>使用这台电脑上已登录的 Codex 账号读取订阅额度。</p></div><p class="provider-reading" role="status"></p></article>
+          <article class="provider-config" data-provider="claude"><div><h3>Claude Code</h3><p>将状态栏命令填入 Claude Code 的 statusLine.command，完成一次会话即可读取额度。</p></div><div class="provider-actions"><p class="provider-reading" role="status"></p><button type="button" class="button small" id="copy-claude">复制状态栏命令</button></div>
+            <label id="copy-fallback" class="field" hidden><span>可选中并复制此命令</span><textarea rows="3" readonly></textarea></label></article>
+          <article class="provider-config" data-provider="antigravity"><div><h3>Antigravity</h3><p>使用这台电脑上已登录的 Antigravity CLI 读取各模型组的额度。</p></div><p class="provider-reading" role="status"></p></article>
+          <article class="provider-config" data-provider="minimax"><div><h3>MiniMax Token Plan</h3><p>通过订阅地区的套餐专用 Key 或已配置的 MiniMax CLI 读取额度。</p></div><div class="provider-actions"><p class="provider-reading" role="status"></p><button id="connect-minimax" class="button small" type="button">配置 MiniMax</button></div></article>
+          <article class="provider-config" data-provider="deepseek"><div><h3>DeepSeek</h3><p>使用开放平台 API Key 查看各币种的可用、充值和赠金余额。</p></div><div class="provider-actions"><p class="provider-reading" role="status"></p><button id="connect-deepseek" class="button small" type="button">配置 DeepSeek</button></div></article>
+        </div>
+      </section>
+    </section>
+    <section id="connection-view" aria-labelledby="connection-heading" hidden>
+      <div class="page-title"><h1 id="connection-heading">设备连接</h1></div>
+      <div class="connect-grid"><div class="connect-side"><section class="settings-panel"><header class="panel-head"><h2>连接设置</h2></header>
+        <div class="settings-body" id="device-routing" hidden>
+          <fieldset class="device-roster"><legend>当前控制的小屏</legend><div id="device-list"></div></fieldset>
+          <p class="hint">优先使用 USB，拔线后尝试已配置的 Wi-Fi。所有在线小屏同步画面，翻页和设置只发送给选中的小屏。</p>
+          <div class="device-actions"><button class="button small" type="button" id="auto-usb">自动选择 USB 小屏</button><button class="button small" type="button" id="preview-only">仅在电脑预览</button></div>
+        </div>
+        <section id="manual-target" aria-labelledby="manual-target-heading">
+          <h3 id="manual-target-heading">手动指定串口或 IP</h3>
+          <form id="connection-form" class="settings-body" autocomplete="off"><div id="connect-fields"></div><div class="form-end"><button type="submit" class="button primary" id="save-connection" disabled>保存连接</button></div></form>
+        </section>
+        <section class="provision" aria-labelledby="provision-heading">
+          <h3 id="provision-heading">通过 USB 配置开发板 Wi-Fi</h3>
+          <div id="provision-fields" class="provision-body"></div>
+        </section>
+      </section>
+      </div><div class="connect-side">
+        <aside class="settings-panel transport-panel"><header class="panel-head"><h2>传输状态</h2></header><dl class="telemetry" id="transport-status"><dt>状态</dt><dd>等待读数</dd></dl></aside>
+        <section class="settings-panel" aria-labelledby="startup-heading">
+          <header class="panel-head"><h2 id="startup-heading">电脑启动</h2></header>
+          <div class="settings-body">
+            <label class="startup-option" for="login-startup"><span>开机自启</span><input type="checkbox" role="switch" id="login-startup" aria-describedby="startup-hint startup-status" disabled></label>
+            <p class="hint" id="startup-hint">登录 Windows 后在后台运行。关闭窗口会收起到系统托盘，可从托盘重新打开或退出。</p>
+            <p class="hint" id="startup-status" role="status">正在读取启动设置…</p>
+          </div>
+        </section>
+      </div></div>
+      <div class="exit-section"><button type="button" class="button" id="exit-app" disabled>退出电脑端</button></div>
+    </section>
+  </main>
+  <dialog id="minimax-dialog" aria-labelledby="minimax-title">
+    <form id="minimax-form" autocomplete="off">
+      <header class="dialog-head"><h2 id="minimax-title">连接 MiniMax</h2><button type="button" class="icon-btn" id="minimax-close" aria-label="关闭连接窗口">×</button></header>
+      <p class="dialog-intro">连接 M Plan / Token Plan 后，小屏会显示这个账号实际提供的额度窗口。</p>
+      <label class="field"><span>套餐地区</span><select id="minimax-region"><option value="cn">中国大陆</option><option value="global">国际站</option></select></label>
+      <label class="field"><span>套餐专用 Key</span><input id="minimax-key" type="password" required spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="粘贴套餐页生成的 API Key"></label>
+      <a id="minimax-official" href="https://platform.minimax.cn/console/plan" target="_blank" rel="noopener noreferrer">打开官方套餐页，获取 Key ↗</a>
+      <p id="minimax-status" class="hint" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="button remove-key" id="minimax-remove" hidden>移除已保存的 Key</button><button type="submit" class="button primary" id="minimax-save">测试并保存</button></div>
+    </form>
+  </dialog>
+  <dialog id="deepseek-dialog" aria-labelledby="deepseek-title">
+    <form id="deepseek-form" autocomplete="off">
+      <header class="dialog-head"><h2 id="deepseek-title">连接 DeepSeek</h2><button type="button" class="icon-btn" id="deepseek-close" aria-label="关闭连接窗口">×</button></header>
+      <label class="field"><span>开放平台 API Key</span><input id="deepseek-key" type="password" required spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="粘贴 DeepSeek API Key"></label>
+      <a class="text-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">打开 DeepSeek 开放平台，获取 Key ↗</a>
+      <p id="deepseek-status" class="hint" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="button remove-key" id="deepseek-remove" hidden>移除已保存的 Key</button><button type="submit" class="button primary" id="deepseek-save">测试并保存</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
